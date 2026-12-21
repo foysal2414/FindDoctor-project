@@ -1,0 +1,15 @@
+[
+  { "id": "cardiology", "name": "Cardiology", "icon": "heart", "description": "Heart and cardiovascular care" },
+  { "id": "neurology", "name": "Neurology", "icon": "brain", "description": "Brain and nervous system care" },
+  { "id": "pediatrics", "name": "Pediatrics", "icon": "baby", "description": "Healthcare for children" },
+  { "id": "dermatology", "name": "Dermatology", "icon": "sparkles", "description": "Skin, hair and nail care" },
+  { "id": "orthopedics", "name": "Orthopedics", "icon": "bone", "description": "Bone, joint and muscle care" },
+  { "id": "medicine", "name": "Medicine", "icon": "stethoscope", "description": "General and internal medicine" },
+  { "id": "ophthalmology", "name": "Ophthalmology", "icon": "eye", "description": "Eye and vision care" },
+  { "id": "ent", "name": "ENT", "icon": "ear", "description": "Ear, nose and throat care" },
+  { "id": "gastroenterology", "name": "Gastroenterology", "icon": "activity", "description": "Digestive system care" },
+  { "id": "dentistry", "name": "Dentistry", "icon": "smile", "description": "Dental and oral health care" },
+  { "id": "urology", "name": "Urology", "icon": "droplets", "description": "Urinary system care" },
+  { "id": "psychiatry", "name": "Psychiatry", "icon": "brain", "description": "Mental health medical care" },
+  { "id": "psychology", "name": "Psychology", "icon": "brain", "description": "Psychological assessment and support" }
+]
