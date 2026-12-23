@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  USER
+  DOCTOR
+  PHARMACY
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BLOCKED
+}
+
+enum ProviderType {
+  DOCTOR
+  HOSPITAL
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum AffiliationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ProviderEntityType {
+  DOCTOR
+  HOSPITAL
+  PHARMACY
+}
+
+model User {
+  id              String                   @id @default(cuid())
+  firebaseUid     String                   @unique
+  email           String                   @unique
+  name            String
+  role            Role                     @default(USER)
+  blocked         Boolean                  @default(false)
+  status          AccountStatus            @default(APPROVED)
+  profile         UserProfile?
+  providerType    ProviderType?
+  doctorProfile   Doctor?                  @relation("DoctorOwner")
+  hospitalProfile Hospital?                @relation("HospitalOwner")
+  pharmacyProfile Pharmacy?                @relation("PharmacyOwner")
+  ownershipTransfersActed OwnershipTransferAudit[] @relation("OwnershipTransferActor")
+  ownershipTransfersFrom OwnershipTransferAudit[] @relation("OwnershipTransferFrom")
+  ownershipTransfersTo   OwnershipTransferAudit[] @relation("OwnershipTransferTo")
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([role])
+  @@index([name])
+  @@index([status, blocked])
+  @@index([role, providerType])
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone       String?
+  address     String?
+  dateOfBirth DateTime?
+  gender      String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Specialization {
+  id                  String                 @id @default(cuid())
+  name                String                 @unique
+  slug                String                 @unique
+  description         String?
+  isActive            Boolean                @default(true)
+  doctorLinks         DoctorSpecialization[]
+  hospitalDepartments HospitalDepartment[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+}
+
+model Doctor {
+  id              String                 @id @default(cuid())
+  ownerUserId     String                 @unique
+  owner           User                   @relation("DoctorOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  bio             String?
+  imageUrl        String?
+  consultationFee Decimal?               @db.Decimal(10, 2)
+  isPublic        Boolean                @default(false)
+  specializations DoctorSpecialization[]
+  chambers        DoctorChamber[]
+  qualifications  DoctorQualification[]
+  experiences     DoctorExperience[]
+  hospitalLinks   DoctorHospital[]
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([isPublic])
+  @@index([consultationFee])
+}
+
+model DoctorSpecialization {
+  id               String        @id @default(cuid())
+  doctorId         String
+  specializationId String
+  doctor           Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialization   Specialization @relation(fields: [specializationId], references: [id], onDelete: Restrict)
+  isPrimary        Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+
+  @@unique([doctorId, specializationId])
+  @@index([specializationId])
+}
+
+model DoctorChamber {
+  id           String               @id @default(cuid())
+  doctorId     String
+  doctor       Doctor               @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  name         String
+  address      String
+  area         String?
+  city         String?
+  phone        String?
+  latitude     Float?
+  longitude    Float?
+  timeZone     String               @default("Asia/Dhaka")
+  isPrimary    Boolean              @default(false)
+  duplicateKey String               @db.VarChar(512)
+  availability DoctorAvailability[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([doctorId, duplicateKey])
+  @@index([area, city])
+}
+
+model DoctorAvailability {
+  id        String        @id @default(cuid())
+  chamberId String
+  chamber   DoctorChamber @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  weekday   Weekday
+  startTime String        @db.VarChar(5)
+  endTime   String        @db.VarChar(5)
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([chamberId, weekday, startTime, endTime])
+}
+
+model DoctorQualification {
+  id           String   @id @default(cuid())
+  doctorId     String
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  title        String
+  institution  String
+  year         Int?
+  description  String?
+  duplicateKey String   @db.VarChar(512)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([doctorId, duplicateKey])
+}
+
+model DoctorExperience {
+  id           String   @id @default(cuid())
+  doctorId     String
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  position     String
+  organization String
+  startDate    DateTime @db.Date
+  endDate      DateTime? @db.Date
+  isCurrent    Boolean  @default(false)
+  description  String?
+  duplicateKey String   @db.VarChar(512)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([doctorId, duplicateKey])
+}
+
+model Hospital {
+  id          String             @id @default(cuid())
+  ownerUserId String             @unique
+  owner       User               @relation("HospitalOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  name        String
+  description String?
+  phone       String?
+  email       String?
+  website     String?
+  imageUrl    String?
+  isPublic    Boolean            @default(false)
+  departments HospitalDepartment[]
+  locations   HospitalLocation[]
+  doctorLinks DoctorHospital[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([name])
+  @@index([isPublic])
+}
+
+model HospitalDepartment {
+  id               String         @id @default(cuid())
+  hospitalId       String
+  hospital         Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name             String
+  nameKey          String         @db.VarChar(255)
+  description      String?
+  specializationId String?
+  specialization   Specialization? @relation(fields: [specializationId], references: [id], onDelete: SetNull)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([hospitalId, nameKey])
+  @@index([specializationId])
+}
+
+model HospitalLocation {
+  id         String   @id @default(cuid())
+  hospitalId String
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name       String
+  address    String
+  addressKey String   @db.VarChar(512)
+  area       String?
+  city       String?
+  phone      String?
+  latitude   Float?
+  longitude  Float?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([hospitalId, addressKey])
+  @@index([area, city])
+}
+
+model DoctorHospital {
+  id         String            @id @default(cuid())
+  doctorId   String
+  hospitalId String
+  doctor     Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  hospital   Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  status     AffiliationStatus @default(PENDING)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@unique([doctorId, hospitalId])
+  @@index([hospitalId, status])
+}
+
+model Pharmacy {
+  id               String             @id @default(cuid())
+  ownerUserId      String             @unique
+  owner            User               @relation("PharmacyOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  name             String
+  description      String?
+  phone            String?
+  email            String?
+  imageUrl         String?
+  deliveryEstimate String?
+  isPublic         Boolean            @default(false)
+  locations        PharmacyLocation[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([name])
+  @@index([isPublic])
+}
+
+model PharmacyLocation {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  name       String
+  address    String
+  addressKey String   @db.VarChar(512)
+  area       String
+  city       String
+  phone      String?
+  latitude   Float?
+  longitude  Float?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([pharmacyId, addressKey])
+  @@index([area, city])
+}
+
+model OwnershipTransferAudit {
+  id              String           @id @default(cuid())
+  entityType      ProviderEntityType
+  entityId        String
+  fromOwnerUserId String
+  toOwnerUserId   String
+  actorUserId     String
+  reason          String
+  transferredAt   DateTime         @default(now())
+  fromOwner       User             @relation("OwnershipTransferFrom", fields: [fromOwnerUserId], references: [id], onDelete: Restrict)
+  toOwner         User             @relation("OwnershipTransferTo", fields: [toOwnerUserId], references: [id], onDelete: Restrict)
+  actor           User             @relation("OwnershipTransferActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, transferredAt])
+  @@index([actorUserId])
+  @@index([fromOwnerUserId])
+  @@index([toOwnerUserId])
+}
